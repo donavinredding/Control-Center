@@ -6,7 +6,7 @@
     <title>My Websites - My Control Center</title>
     <link rel="stylesheet" href="styles.css">
     <link rel="icon" type="image/svg+xml" href="./images/dcc_icon.svg">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="local-store.js"></script>
     <style>
         .website-card {
             background: #313843;
@@ -72,7 +72,7 @@
         }
         .websites-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr));
             gap: 1.75rem;
         }
     </style>
@@ -83,7 +83,8 @@
             <img src="./images/dcc_icon.svg" alt="Control Center Icon" class="site-icon" style="width: 36px; height: 36px;">
             <h1>My Websites Hub</h1>
         </div>
-        <nav class="site-nav">
+        <button type="button" class="local-nav-toggle" aria-expanded="false" aria-controls="site-navigation">Menu</button>
+        <nav class="site-nav" id="site-navigation" aria-label="Main navigation">
             <a href="index.html">Home</a>
             <a href="websites.html" class="active">My Websites</a>
             <a href="projects.html">Projects</a>
@@ -95,26 +96,13 @@
         </nav>
         
         <!-- Reusable Header User Widget -->
-        <div id="logout-container" class="header-user-widget" style="display: none;">
-            <span id="user-display" class="user-email"></span>
-            <button type="button" class="logout-action-btn" onclick="handleLogout()">Logout</button>
-        </div>
+        
     </header>
+    <p class="local-storage-banner">Local test copy · Data stays in this browser. No cloud sync.</p>
+    <p id="local-storage-status" class="local-storage-banner local-storage-error" role="alert" hidden></p>
 
     <!-- Authentication Container -->
-    <div id="auth-container" class="auth-container-wrapper" style="display: none;">
-        <section class="card auth-card-box">
-            <h2>🔐 Control Center Access</h2>
-            <div class="auth-form-group">
-                <input type="email" id="auth-email" class="auth-input" placeholder="Email address..." required autocomplete="email">
-                <input type="password" id="auth-password" class="auth-input" placeholder="Password..." required autocomplete="current-password">
-                <div class="auth-buttons-row">
-                    <button type="button" class="auth-btn login-btn" onclick="handleLogin()">Login</button>
-                </div>
-                <div id="auth-error" class="auth-error-msg"></div>
-            </div>
-        </section>
-    </div>
+    
 
     <main class="page-block-layout">
         
@@ -122,7 +110,7 @@
         <section class="card" style="margin-bottom: 2rem;">
             <div onclick="toggleAddWebsiteForm()" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none;">
                 <h2 style="margin: 0; color: #e3e8ef; font-size: 1.25rem;">➕ Add New Website</h2>
-                <button type="button" id="form-toggle-btn" style="background: #272e38; border: 1px solid #3f4a5a; color: #61afef; cursor: pointer; font-size: 0.85rem; padding: 6px 14px; border-radius: 6px; font-weight: 500; pointer-events: none;">▼ Open</button>
+                <button type="button" id="form-toggle-btn" aria-expanded="false" aria-controls="add-website-form" style="background: #272e38; border: 1px solid #3f4a5a; color: #61afef; cursor: pointer; font-size: 0.85rem; padding: 6px 14px; border-radius: 6px; font-weight: 500;">▼ Open</button>
             </div>
             
             <form id="add-website-form" onsubmit="handleAddWebsite(event)" style="display: none; flex-direction: column; gap: 14px; margin-top: 1.2rem; border-top: 1px solid #3f4a5a; padding-top: 1.2rem;">
@@ -178,10 +166,7 @@
         let currentCategoryFilter = 'all';
 
         document.addEventListener('DOMContentLoaded', async () => {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            if (session) {
-                renderWebsites();
-            }
+            renderWebsites();
         });
 
         function toggleAddWebsiteForm() {
@@ -190,22 +175,24 @@
             if (form.style.display === 'none' || form.style.display === '') {
                 form.style.display = 'flex';
                 btn.textContent = '▲ Close';
+                btn.setAttribute('aria-expanded', 'true');
             } else {
                 form.style.display = 'none';
                 btn.textContent = '▼ Open';
+                btn.setAttribute('aria-expanded', 'false');
             }
         }
 
         function getStoredWebsites() {
-            const saved = localStorage.getItem('my_control_center_websites');
+            const saved = LocalWorkspace.read('websites', null);
             if (saved) {
-                try { return JSON.parse(saved); } catch (e) { return defaultWebsites; }
+                if (Array.isArray(saved)) return saved;
             }
             return defaultWebsites;
         }
 
         function saveStoredWebsites(websites) {
-            localStorage.setItem('my_control_center_websites', JSON.stringify(websites));
+            return !LocalWorkspace.write('websites', websites);
         }
 
         function filterWebsites(category, btnElement) {
@@ -237,7 +224,7 @@
 
                 card.innerHTML = `
                     <div class="website-preview-wrap">
-                        <iframe src="${site.url}" title="${escapeHtml(site.title)}" loading="lazy"></iframe>
+                        <button type="button" class="scratchpad-tool-btn website-preview-button">Load site preview</button>
                     </div>
                     <div class="website-card-content">
                         <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
@@ -245,7 +232,7 @@
                                 <span class="task-tag" style="margin-bottom: 6px; display: inline-block;">${escapeHtml(site.category || 'General')}</span>
                                 <h2 style="margin: 0; color: #e3e8ef; font-size: 1.15rem;">${escapeHtml(site.title)}</h2>
                             </div>
-                            <a href="${site.url}" target="_blank" class="project-external-badge" title="Visit Live Site">🔗 Visit Live</a>
+                            <a href="${escapeHtml(normalizedWebUrl(site.url) || "#")}" rel="noopener noreferrer" target="_blank" class="project-external-badge" title="Visit Live Site">🔗 Visit Live</a>
                         </div>
                         <p style="margin: 0; color: #9aa5b1; font-size: 0.9rem; line-height: 1.4;">${escapeHtml(site.description || 'No description provided.')}</p>
                         
@@ -259,6 +246,17 @@
                         </div>
                     </div>
                 `;
+                const preview = card.querySelector('.website-preview-button');
+                preview.addEventListener('click', () => {
+                    const src = normalizedWebUrl(site.url);
+                    if (!src) return;
+                    const frame = document.createElement('iframe');
+                    frame.title = site.title + ' preview';
+                    frame.referrerPolicy = 'no-referrer';
+                    frame.setAttribute('sandbox', 'allow-scripts');
+                    frame.src = src;
+                    preview.replaceWith(frame);
+                });
                 container.appendChild(card);
             });
         }
@@ -266,7 +264,7 @@
         function handleAddWebsite(event) {
             event.preventDefault();
             const title = document.getElementById('web-title').value.trim();
-            const url = document.getElementById('web-url').value.trim();
+            const url = normalizedWebUrl(document.getElementById('web-url').value);
             const category = document.getElementById('web-category').value;
             const description = document.getElementById('web-desc').value.trim();
 
@@ -286,7 +284,7 @@
             };
 
             websites.unshift(newSite);
-            saveStoredWebsites(websites);
+            if (!saveStoredWebsites(websites)) return;
 
             document.getElementById('add-website-form').reset();
             toggleAddWebsiteForm();
@@ -306,8 +304,7 @@
             if (confirm("Are you sure you want to remove this website from your hub?")) {
                 let websites = getStoredWebsites();
                 websites = websites.filter(s => s.id !== id);
-                saveStoredWebsites(websites);
-                renderWebsites();
+                if (saveStoredWebsites(websites)) renderWebsites();
             }
         }
 
@@ -318,15 +315,6 @@
     </script>
 
     <!-- Custom Logout Confirmation Modal -->
-    <div id="logout-modal" class="logout-modal-overlay" style="display: none;">
-        <div class="card logout-card">
-            <h3 class="logout-title">Confirm Logout</h3>
-            <p class="logout-desc">Are you sure you want to log out of your Control Center?</p>
-            <div class="logout-actions">
-                <button type="button" class="auth-btn cancel-btn" onclick="closeLogoutModal()">Cancel</button>
-                <button type="button" class="auth-btn login-btn logout-confirm-btn" onclick="confirmLogout()">Log Out</button>
-            </div>
-        </div>
-    </div>
+    
 </body>
 </html>

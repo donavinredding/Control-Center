@@ -1132,3 +1132,62 @@ select:focus {
         padding: 15px 10px;
     }
 }
+/* Local preview: keep the board, navigation, and actionable controls in view. */
+header { padding: .65rem 1rem; }
+.header-brand { min-width: 0; }
+.header-brand h1 { margin: .25rem 0; font-size: clamp(1.2rem, 2.8vw, 2rem); overflow-wrap: anywhere; }
+.header-brand > img { flex: none; }
+.local-nav-toggle { display: none; }
+.local-storage-banner {
+    margin: 0;
+    padding: .48rem 1rem;
+    text-align: center;
+    font-size: .84rem;
+    background: #222c37;
+    color: #c6d8e7;
+}
+.local-storage-error { background: #492f3b; color: #ffe6ea; }
+:where(a,button,input,select,summary,textarea,[contenteditable]):focus-visible {
+    outline: 2px solid #9ed8ff;
+    outline-offset: 3px;
+}
+.hub-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 1540px; margin-inline: auto; }
+.hub-grid .kanban-board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.hub-grid .kanban-card.focus-mode-active .kanban-board { grid-template-columns: minmax(0, 1fr); }
+.projects-grid { grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); }
+.kanban-board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.task-card :is(.task-meta,.task-info-center,.task-actions), .project-card-actions { flex-wrap: wrap; gap: .3rem; }
+.task-title, .project-card-title, .project-card-desc, .scratchpad-box { overflow-wrap: anywhere; }
+.scratchpad-box :is(img, video) { max-width: 100%; height: auto; }
+.local-feed-button { min-height: 42px; }
+.local-embed-note { margin: 0; padding: 1rem; }
+.website-preview-wrap:has(.website-preview-button) { height: auto; min-height: 62px; display: grid; place-items: center; }
+.website-preview-button { min-height: 40px; margin: .45rem; }
+.inspiration-source { display: block; width: fit-content; margin: .6rem 0; }
+.inspiration-img { display: block; max-width: 100%; height: auto; }
+@media (max-width:1100px) {
+    .hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kanban-column { min-height: 104px; }
+}
+@media (max-width:768px) {
+    header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .45rem; }
+    .header-brand { justify-content: flex-start; text-align: left; gap: .5rem; }
+    .local-nav-toggle { display: inline-flex; align-items: center; min-height: 42px; padding: .5rem .8rem; border: 1px solid #536a7e; border-radius: 6px; background: #273341; color: #e8f3ff; font-weight: 700; }
+    .site-nav { display: none; grid-column: 1/-1; margin-top: .2rem; gap: .4rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .site-nav.is-open { display: grid; }
+    .site-nav a { min-height: 42px; display: grid; place-items: center; padding-inline: .45rem; }
+    .hub-grid, .hub-grid .kanban-board, .kanban-board { grid-template-columns: minmax(0, 1fr); }
+    .kanban-column { min-height: 0; }
+    .task-list:empty { min-height: 8px; }
+    .task-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; margin-bottom: .85rem; }
+    #task-title { grid-column: 1/-1; }
+    .task-form :is(input,select,button) { font-size: 1rem; min-height: 42px; }
+    #task-time, .task-form input[id="task-title"] { min-width: 0; }
+    .task-delete-btn, .task-move-btn, .kanban-action-btn, .filter-btn { min-height: 42px !important; }
+    .task-checkbox { width: 22px; height: 22px; }
+    .website-card-content { min-width: 0; overflow-wrap: anywhere; }
+    .website-card-content > div:first-child { flex-wrap: wrap; }
+}
+@media (min-width:769px) {
+    .hub-grid #scratchpad { height: clamp(18rem, 40vh, 24rem); }
+}

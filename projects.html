@@ -6,7 +6,7 @@
     <title>Projects Showroom - My Control Center</title>
     <link rel="stylesheet" href="styles.css">
     <link rel="icon" type="image/svg+xml" href="./images/dcc_icon.svg">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="local-store.js"></script>
 </head>
 <body>
     <header>
@@ -14,7 +14,8 @@
             <img src="./images/dcc_icon.svg" alt="Control Center Icon" class="site-icon" style="width: 36px; height: 36px;">
             <h1>Projects Showroom</h1>
         </div>
-        <nav class="site-nav">
+        <button type="button" class="local-nav-toggle" aria-expanded="false" aria-controls="site-navigation">Menu</button>
+        <nav class="site-nav" id="site-navigation" aria-label="Main navigation">
             <a href="index.html">Home</a>
             <a href="websites.html">My Websites</a>
             <a href="projects.html" class="active">Projects</a>
@@ -25,25 +26,12 @@
             <a href="planner.html">Web Planner</a>
         </nav>
 
-        <div id="logout-container" class="header-user-widget" style="display: none;">
-            <span id="user-display" class="user-email"></span>
-            <button type="button" class="logout-action-btn" onclick="handleLogout()">Logout</button>
-        </div>
+        
     </header>
+    <p class="local-storage-banner">Local test copy · Data stays in this browser. No cloud sync.</p>
+    <p id="local-storage-status" class="local-storage-banner local-storage-error" role="alert" hidden></p>
 
-    <div id="auth-container" class="auth-container-wrapper" style="display: none;">
-        <section class="card auth-card-box">
-            <h2>🔐 Control Center Access</h2>
-            <div class="auth-form-group">
-                <input type="email" id="auth-email" class="auth-input" placeholder="Email address..." required autocomplete="email">
-                <input type="password" id="auth-password" class="auth-input" placeholder="Password..." required autocomplete="current-password">
-                <div class="auth-buttons-row">
-                    <button type="button" class="auth-btn login-btn" onclick="handleLogin()">Login</button>
-                </div>
-                <div id="auth-error" class="auth-error-msg"></div>
-            </div>
-        </section>
-    </div>
+    
 
     <main class="page-block-layout">
         
@@ -51,7 +39,7 @@
         <section class="card" style="margin-bottom: 2rem;">
             <div onclick="toggleAddProjectForm()" style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none;">
                 <h2 style="margin: 0; color: #e3e8ef; font-size: 1.25rem;">➕ Add New Project</h2>
-                <button type="button" id="form-toggle-btn" style="background: #272e38; border: 1px solid #3f4a5a; color: #61afef; cursor: pointer; font-size: 0.85rem; padding: 6px 14px; border-radius: 6px; font-weight: 500; pointer-events: none;">▼ Open</button>
+                <button type="button" id="form-toggle-btn" aria-expanded="false" aria-controls="add-project-form" style="background: #272e38; border: 1px solid #3f4a5a; color: #61afef; cursor: pointer; font-size: 0.85rem; padding: 6px 14px; border-radius: 6px; font-weight: 500;">▼ Open</button>
             </div>
             
             <form id="add-project-form" onsubmit="handleAddProject(event)" style="display: none; flex-direction: column; gap: 14px; margin-top: 1.2rem; border-top: 1px solid #3f4a5a; padding-top: 1.2rem;">
@@ -152,25 +140,13 @@
         </div>
     </div>
     <!-- Custom Logout Confirmation Modal -->
-    <div id="logout-modal" class="logout-modal-overlay" style="display: none;">
-        <div class="card logout-card">
-            <h3 class="logout-title">Confirm Logout</h3>
-            <p class="logout-desc">Are you sure you want to log out of your Control Center?</p>
-            <div class="logout-actions">
-                <button type="button" class="auth-btn cancel-btn" onclick="closeLogoutModal()">Cancel</button>
-                <button type="button" class="auth-btn login-btn logout-confirm-btn" onclick="confirmLogout()">Log Out</button>
-            </div>
-        </div>
-    </div>
+    
 
     <script src="script.js"></script>
 
     <script>
         document.addEventListener('DOMContentLoaded', async () => {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            if (session) {
-                fetchProjectsShowroom();
-            }
+            fetchProjectsShowroom();
         });
 
         function toggleAddProjectForm() {
@@ -179,9 +155,11 @@
             if (form.style.display === 'none' || form.style.display === '') {
                 form.style.display = 'flex';
                 btn.textContent = '▲ Close';
+                btn.setAttribute('aria-expanded', 'true');
             } else {
                 form.style.display = 'none';
                 btn.textContent = '▼ Open';
+                btn.setAttribute('aria-expanded', 'false');
             }
         }
 
@@ -191,7 +169,7 @@
             
             container.innerHTML = '<p style="opacity: 0.7; text-align: center; grid-column: 1 / -1; padding: 2rem;">Loading projects...</p>';
             
-            const { data, error } = await supabaseClient
+            const { data, error } = await LocalWorkspace
                 .from('projects')
                 .select('*')
                 .order('created_at', { ascending: false });
@@ -217,7 +195,7 @@
                     : `<div class="project-card-image-wrap placeholder-wrap"><span>📁</span></div>`;
 
                 const externalLinkBadge = proj.external_link 
-                    ? `<a href="${proj.external_link}" target="_blank" class="project-external-badge" title="External Link">🔗 Visit Link</a>` 
+                    ? `<a href="${escapeHtml(normalizedWebUrl(proj.external_link) || "#")}" target="_blank" rel="noopener noreferrer" class="project-external-badge" title="External Link">🔗 Visit Link</a>` 
                     : '';
 
                 card.innerHTML = `
@@ -346,7 +324,7 @@
 
             try {
                 const image_url = await convertFileToBase64(fileInput);
-                const { error } = await supabaseClient
+                const { error } = await LocalWorkspace
                     .from('projects')
                     .insert([{ title, description, external_link, image_url }]);
 
@@ -407,7 +385,7 @@
                 if (image_url) updateData.image_url = image_url;
             }
 
-            const { error } = await supabaseClient
+            const { error } = await LocalWorkspace
                 .from('projects')
                 .update(updateData)
                 .eq('id', id);
@@ -431,7 +409,7 @@
 
         async function confirmDeleteProject() {
             const id = document.getElementById('delete-proj-id').value;
-            const { error } = await supabaseClient.from('projects').delete().eq('id', id);
+            const { error } = await LocalWorkspace.from('projects').delete().eq('id', id);
             if (error) {
                 alert('Failed to delete project.');
             } else {

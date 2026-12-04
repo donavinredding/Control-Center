@@ -6,7 +6,7 @@
     <title>Elytra Models Hub - My Control Center</title>
     <link rel="stylesheet" href="../styles.css">
     <link rel="icon" type="image/svg+xml" href="../images/dcc_icon.svg">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../local-store.js"></script>
     <style>
         /* Page-specific grid and layout adjustments */
         .addon-focus-grid {
@@ -57,9 +57,10 @@
     <!-- Standardized Global Header & Navigation -->
     <header>
         <h1>Elytra Models Hub</h1>
-        <nav class="site-nav">
+        <button type="button" class="local-nav-toggle" aria-expanded="false" aria-controls="site-navigation">Menu</button>
+        <nav class="site-nav" id="site-navigation" aria-label="Main navigation">
             <a href="../index.html">Home</a>
-            <a href="../snippets.html">Snippets</a>
+            <a href="../websites.html">My Websites</a>
             <a href="../projects.html" class="active">Projects</a>
             <a href="../tasks.html">Tasks</a>
             <a href="../inspiration.html">Inspiration</a>
@@ -67,11 +68,10 @@
         </nav>
         
         <!-- Reusable Header User Widget (Paste into all tabs) -->
-        <div id="logout-container" class="header-user-widget" style="display: none;">
-            <span id="user-display" class="user-email"></span>
-            <button type="button" class="logout-action-btn" onclick="handleLogout()">Logout</button>
-        </div>
+        
     </header>
+    <p class="local-storage-banner">Local test copy · Data stays in this browser. No cloud sync.</p>
+    <p id="local-storage-status" class="local-storage-banner local-storage-error" role="alert" hidden></p>
 
     <!-- Centered Main Content Grid -->
     <main class="page-block-layout">
@@ -104,13 +104,13 @@
                 </div>
 
                 <form id="task-form" class="task-form">
-                    <input type="text" id="task-title" placeholder="Micro-step task (e.g., Export JSON texture)..." required autocomplete="off">
-                    <select id="task-energy">
+                    <input type="text" id="task-title" aria-label="Task" placeholder="Micro-step task (e.g., Export JSON texture)..." required autocomplete="off">
+                    <select id="task-energy" aria-label="Task energy">
                         <option value="low">🟢 Low Energy</option>
                         <option value="medium" selected>🟡 Med Energy</option>
                         <option value="high">🔴 High Energy</option>
                     </select>
-                    <input type="text" id="task-time" placeholder="Time (e.g. 15m)" maxlength="6">
+                    <input type="text" id="task-time" aria-label="Estimated time" placeholder="Time (e.g. 15m)" maxlength="6">
                     <button type="submit" id="add-task-btn">Add</button>
                 </form>
 

@@ -1,12 +1,4 @@
-/* =========================================================================
-   SUPABASE INITIALIZATION
-   ========================================================================= */
-
-const SUPABASE_URL = 'https://gxlpmwepweujpbumyqvb.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd4bHBtd2Vwd2V1anBidW15cXZiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc4NDQ0MTQsImV4cCI6MjEwMzQyMDQxNH0.adwwoQTQ4B1iSUJeTpP1D3FPee0yRdCx_vlwqDGwim0';
-const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-let currentUser = null;
+const currentUser = { id: 'local-browser' };
 let tasks = [];
 let focusModeActive = false;
 let currentEnergyFilter = 'all';
@@ -24,117 +16,58 @@ function getCurrentProjectId() {
 }
 
 
-/* =========================================================================
-   AUTHENTICATION & INITIALIZATION
-   ========================================================================= */
-document.addEventListener('DOMContentLoaded', async () => {
-    const { data: { session } } = await supabaseClient.auth.getSession();
-
-    if (!session) {
-        const authContainer = document.getElementById('auth-container');
-        if (authContainer) authContainer.style.display = 'block';
-
-        const mainContent = document.querySelector('main');
-        if (mainContent) mainContent.style.display = 'none';
-
-        const siteNav = document.querySelector('.site-nav');
-        if (siteNav) siteNav.style.display = 'none';
-
-        const logoutContainer = document.getElementById('logout-container');
-        if (logoutContainer) logoutContainer.style.display = 'none';
-    } else {
-        currentUser = session.user;
-        initDashboard();
+document.addEventListener('DOMContentLoaded', () => {
+    const nav = document.querySelector('.site-nav');
+    const menu = document.querySelector('.local-nav-toggle');
+    if (nav && menu) {
+        const links = [...nav.querySelectorAll('a')];
+        const current = location.pathname.replace(/\/$/, '/index.html');
+        const active = links.find(link => new URL(link.href).pathname === current);
+        if (active) {
+            active.classList.add('active');
+            active.setAttribute('aria-current', 'page');
+        }
+        menu.addEventListener('click', () => {
+            const expanded = menu.getAttribute('aria-expanded') === 'true';
+            menu.setAttribute('aria-expanded', String(!expanded));
+            nav.classList.toggle('is-open', !expanded);
+        });
     }
-
-    setupAuthUIEvents();
     initEventListeners();
+    if (document.getElementById('task-form')) fetchTasksFromCloud();
+    for (const [id, label, load] of [
+        ['youtube-feed-container', 'Load YouTube videos', loadLatestVideos],
+        ['space-news-container', 'Load space news', loadSpaceNews]
+    ]) {
+        const container = document.getElementById(id);
+        if (!container) continue;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'scratchpad-tool-btn local-feed-button';
+        button.textContent = label;
+        button.addEventListener('click', load, { once: true });
+        container.append(button);
+    }
+    setupScratchpadCloud('scratchpad');
+    setupScratchpadCloud('finance-ideas');
+    setupIdeasCloud();
 });
 
-async function handleLogin() {
-    const email = document.getElementById('auth-email').value;
-    const password = document.getElementById('auth-password').value;
-    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-
-    if (error) {
-        document.getElementById('auth-error').textContent = error.message;
-    } else {
-        location.reload();
-    }
-}
-
-function handleLogout() {
-    const modal = document.getElementById('logout-modal');
-    if (modal) {
-        modal.style.display = 'flex';
-    } else {
-        if (window.confirm("Are you sure you want to log out of your Control Center?")) {
-            confirmLogout();
-        }
-    }
-}
-
-function closeLogoutModal() {
-    const modal = document.getElementById('logout-modal');
-    if (modal) {
-        modal.style.display = 'none';
-    }
-}
-
-async function confirmLogout() {
+function normalizedWebUrl(value) {
+    const trimmed = (value || '').trim();
+    if (!trimmed) return '';
     try {
-        const { error } = await supabaseClient.auth.signOut();
-        if (error) throw error;
-        window.location.reload();
-    } catch (error) {
-        console.error("Error logging out:", error.message);
-        alert("Failed to log out. Please check your connection and try again.");
-    }
+        const url = new URL(/^[a-z][a-z+.-]*:/i.test(trimmed) ? trimmed : 'https://' + trimmed);
+        return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
+    } catch { return ''; }
 }
-
-function setupAuthUIEvents() {
-    if (currentUser) {
-        const logoutContainer = document.getElementById('logout-container');
-        const userDisplay = document.getElementById('user-display');
-        if (logoutContainer) logoutContainer.style.display = 'block';
-        if (userDisplay) userDisplay.textContent = currentUser.email;
-    }
-}
-
-async function initDashboard() {
-    const authContainer = document.getElementById('auth-container');
-    if (authContainer) authContainer.style.display = 'none';
-
-    const mainContent = document.querySelector('main');
-    if (mainContent) mainContent.style.display = '';
-
-    const hubGrid = document.querySelector('.hub-grid');
-    if (hubGrid) hubGrid.style.display = 'grid';
-
-    const siteNav = document.querySelector('.site-nav');
-    if (siteNav) siteNav.style.display = '';
-
-    const logoutContainer = document.getElementById('logout-container');
-    if (logoutContainer) logoutContainer.style.display = 'block';
-
-    const userDisplay = document.getElementById('user-display');
-    if (userDisplay && currentUser) userDisplay.textContent = currentUser.email;
-
-    if (typeof fetchTasksFromCloud === 'function') await fetchTasksFromCloud();
-    if (typeof fetchProjects === 'function') fetchProjects();
-    if (typeof loadLatestVideos === 'function') loadLatestVideos();
-    if (typeof loadSpaceNews === 'function') loadSpaceNews();
-    if (typeof setupScratchpadCloud === 'function') setupScratchpadCloud('scratchpad');
-    if (typeof setupIdeasCloud === 'function') setupIdeasCloud();
-}
-
 
 /* =========================================================================
    1. KANBAN TASK BOARD LOGIC
    ========================================================================= */
 async function fetchTasksFromCloud() {
     const projectId = getCurrentProjectId();
-    const { data, error } = await supabaseClient
+    const { data, error } = await LocalWorkspace
         .from('tasks')
         .select('*')
         .eq('user_id', currentUser.id)
@@ -152,11 +85,13 @@ async function fetchTasksFromCloud() {
 async function saveTaskToCloud(task) {
     task.user_id = currentUser.id;
     task.project_id = getCurrentProjectId();
-    await supabaseClient.from('tasks').upsert(task);
+    const { error } = await LocalWorkspace.from('tasks').upsert(task);
+    return !error;
 }
 
 async function deleteTaskFromCloud(id) {
-    await supabaseClient.from('tasks').delete().eq('id', id).eq('user_id', currentUser.id);
+    const { error } = await LocalWorkspace.from('tasks').delete().eq('id', id).eq('user_id', currentUser.id);
+    return !error;
 }
 
 function renderTasks() {
@@ -204,7 +139,7 @@ function renderTasks() {
         card.innerHTML = `
             <div class="task-card-header" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
                 <div class="task-title-area" style="display: flex; align-items: center; gap: 8px; flex: 1;">
-                    <input type="checkbox" class="task-checkbox" ${isDone ? 'checked' : ''} onchange="toggleTaskComplete('${task.id}')">
+                    <input type="checkbox" class="task-checkbox" aria-label="Mark ${escapeHtml(task.title)} ${isDone ? 'incomplete' : 'complete'}" ${isDone ? 'checked' : ''} onchange="toggleTaskComplete('${task.id}')">
                     <p class="task-title" style="${isDone ? 'text-decoration: line-through; opacity: 0.6;' : ''}; margin: 0;">${escapeHtml(task.title)}</p>
                 </div>
                 <button class="task-delete-btn" onclick="deleteTask('${task.id}')" title="Delete Task" style="background: rgba(224,108,117,0.15); border: 1px solid rgba(224,108,117,0.3); border-radius: 6px; color: #e06c75; cursor: pointer; font-size: 0.85rem; padding: 5px 8px; line-height: 1;">🗑️</button>
@@ -240,17 +175,18 @@ function drop(e) {
 async function moveTask(id, newStatus) {
     const task = tasks.find(t => t.id === id);
     if (task) {
-        task.status = newStatus;
-        await saveTaskToCloud(task);
-        renderTasks();
+        if (await saveTaskToCloud({ ...task, status: newStatus })) {
+            task.status = newStatus;
+            renderTasks();
+        }
     }
 }
 
 async function toggleTaskComplete(id) {
     const task = tasks.find(t => t.id === id);
     if (task) {
-        task.status = task.status === 'done' ? 'todo' : 'done';
-        await saveTaskToCloud(task);
+        const status = task.status === 'done' ? 'todo' : 'done';
+        if (await saveTaskToCloud({ ...task, status })) task.status = status;
         renderTasks();
     }
 }
@@ -283,9 +219,10 @@ function deleteTask(id) {
 
         document.getElementById('confirm-delete-btn').addEventListener('click', async () => {
             if (taskToDeleteId) {
-                tasks = tasks.filter(t => t.id !== taskToDeleteId);
-                await deleteTaskFromCloud(taskToDeleteId);
-                renderTasks();
+                if (await deleteTaskFromCloud(taskToDeleteId)) {
+                    tasks = tasks.filter(t => t.id !== taskToDeleteId);
+                    renderTasks();
+                }
             }
             modal.style.display = 'none';
             taskToDeleteId = null;
@@ -320,9 +257,8 @@ function clearDoneTasks() {
         document.getElementById('confirm-clear-done-btn').addEventListener('click', async () => {
             const doneTasks = tasks.filter(t => t.status === 'done');
             for (let t of doneTasks) {
-                await deleteTaskFromCloud(t.id);
+                if (await deleteTaskFromCloud(t.id)) tasks = tasks.filter(task => task.id !== t.id);
             }
-            tasks = tasks.filter(t => t.status !== 'done');
             renderTasks();
             modal.style.display = 'none';
         });
@@ -333,7 +269,7 @@ function clearDoneTasks() {
 
 function escapeHtml(text) {
     const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
-    return text.replace(/[&<>"']/g, m => map[m]);
+    return String(text ?? '').replace(/[&<>"']/g, m => map[m]);
 }
 
 function escapeAttr(text) {
@@ -376,7 +312,8 @@ async function loadLatestVideos() {
             if (data.status === 'ok' && data.items && data.items.length > 0) {
                 const video = data.items.find(item => !item.link.includes('/shorts/'));
                 if (video) {
-                    const videoId = video.guid.split(':')[2];
+                    const videoId = video.guid?.split(':')[2];
+                    if (!videoId || !/^[a-zA-Z0-9_-]{11}$/.test(videoId)) continue;
                     const thumbUrl = `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
                     const videoDate = new Date(video.pubDate);
                     const diffDays = Math.max(0, Math.floor((new Date() - videoDate) / (1000 * 60 * 60 * 24)));
@@ -453,26 +390,20 @@ function openPopupPlayer(videoId, startTime = '') {
 async function setupScratchpadCloud(id) {
     const pad = document.getElementById(id);
     if (!pad) return;
+    const padKey = getCurrentProjectId() + ':' + id;
 
-    const { data } = await supabaseClient
+    const { data } = await LocalWorkspace
         .from('scratchpad')
         .select('content')
-        .eq('user_id', currentUser.id)
+        .eq('user_id', padKey)
         .single();
 
     if (data) {
         pad.innerHTML = data.content || '';
     }
 
-    let timeoutId;
     pad.addEventListener('input', () => {
-        clearTimeout(timeoutId);
-        timeoutId = setTimeout(async () => {
-            await supabaseClient.from('scratchpad').upsert({
-                user_id: currentUser.id,
-                content: pad.innerHTML
-            });
-        }, 800);
+        LocalWorkspace.from('scratchpad').upsert({ user_id: padKey, content: pad.innerHTML }).then(() => {});
     });
 
     pad.addEventListener('click', (e) => {
@@ -490,7 +421,7 @@ async function setupScratchpadCloud(id) {
 
         if (urlRegex.test(text.trim())) {
             const cleanUrl = text.trim().startsWith('http') ? text.trim() : 'https://' + text.trim();
-            insertHtmlAtCursor(`<a href="${cleanUrl}" target="_blank">${cleanUrl}</a>&nbsp;`);
+            insertHtmlAtCursor(`<a href="${escapeHtml(cleanUrl)}" target="_blank" rel="noopener noreferrer">${cleanUrl}</a>&nbsp;`);
         } else {
             insertHtmlAtCursor(text);
         }
@@ -550,7 +481,7 @@ async function setupIdeasCloud() {
         if (!el.id) el.id = `idea-field-${index}`;
     });
 
-    const { data } = await supabaseClient
+    const { data } = await LocalWorkspace
         .from('ideas')
         .select('content')
         .eq('user_id', currentUser.id)
@@ -575,23 +506,12 @@ async function setupIdeasCloud() {
         }
     });
 
-    let timeoutId;
-    ideaInputs.forEach(el => {
-        el.addEventListener('input', () => {
-            clearTimeout(timeoutId);
-            timeoutId = setTimeout(async () => {
-                const currentValues = {};
-                ideaInputs.forEach(input => {
-                    currentValues[input.id] = (input.tagName === 'INPUT' || input.tagName === 'TEXTAREA') ? input.value : input.innerHTML;
-                });
-
-                await supabaseClient.from('ideas').upsert({
-                    user_id: currentUser.id,
-                    content: currentValues
-                });
-            }, 800);
-        });
-    });
+    ideaInputs.forEach(el => el.addEventListener('input', () => {
+        const values = Object.fromEntries([...ideaInputs].map(input => [
+            input.id, input.matches('input, textarea') ? input.value : input.innerHTML
+        ]));
+        LocalWorkspace.from('ideas').upsert({ user_id: currentUser.id, content: values }).then(() => {});
+    }));
 }
 
 function insertHtmlAtCursor(html) {
@@ -650,6 +570,7 @@ function addLink(id) {
     const urlInput = document.getElementById('custom-link-url-input');
     const textInput = document.getElementById('custom-link-text-input');
     urlInput.value = '';
+    urlInput.setCustomValidity('');
     textInput.value = '';
     modal.style.display = 'flex';
     urlInput.focus();
@@ -664,11 +585,12 @@ function addLink(id) {
             modal.style.display = 'none';
             return;
         }
-        const cleanUrl = url.startsWith('http') ? url : 'https://' + url;
+        const cleanUrl = normalizedWebUrl(url);
+        if (!cleanUrl) { urlInput.setCustomValidity('Enter a valid HTTP or HTTPS link.'); urlInput.reportValidity(); return; }
         const linkText = textInput.value.trim() || cleanUrl;
 
         pad.focus();
-        insertHtmlAtCursor(`<a href="${cleanUrl}" target="_blank">${escapeHtml(linkText)}</a>&nbsp;`);
+        insertHtmlAtCursor(`<a href="${escapeHtml(cleanUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(linkText)}</a>&nbsp;`);
         pad.dispatchEvent(new Event('input'));
 
         modal.style.display = 'none';
@@ -691,11 +613,11 @@ async function loadSpaceNews() {
             data.results.forEach(article => {
                 const pubDate = new Date(article.published_at);
                 container.innerHTML += `
-                    <a href="${article.url}" target="_blank" class="space-news-card">
-                        <img src="${article.image_url}" alt="${article.title}">
+                    <a href="${escapeHtml(normalizedWebUrl(article.url) || "#")}" target="_blank" rel="noopener noreferrer" class="space-news-card">
+                        <img src="${escapeHtml(normalizedWebUrl(article.image_url) || "")}" alt="${escapeHtml(article.title)}">
                         <div class="space-news-content">
-                            <span class="space-news-title">${article.title}</span>
-                            <small class="space-news-date">${pubDate.toLocaleDateString()} • ${article.news_site}</small>
+                            <span class="space-news-title">${escapeHtml(article.title)}</span>
+                            <small class="space-news-date">${pubDate.toLocaleDateString()} • ${escapeHtml(article.news_site)}</small>
                         </div>
                     </a>
                 `;
@@ -716,7 +638,7 @@ async function fetchProjects() {
     
     container.innerHTML = '<p style="opacity: 0.7; text-align: center; grid-column: 1 / -1; padding: 2rem;">Loading projects...</p>';
     
-    const { data, error } = await supabaseClient
+    const { data, error } = await LocalWorkspace
         .from('projects')
         .select('*')
         .order('created_at', { ascending: false });
@@ -801,7 +723,7 @@ function openDeleteModal(id) {
 
         document.getElementById('confirm-project-delete-btn').addEventListener('click', async () => {
             if (projectToDeleteId) {
-                const { error } = await supabaseClient.from('projects').delete().eq('id', projectToDeleteId).eq('user_id', currentUser.id);
+                const { error } = await LocalWorkspace.from('projects').delete().eq('id', projectToDeleteId).eq('user_id', currentUser.id);
                 if (error) {
                     console.error('Error deleting project:', error.message);
                     alert('Failed to delete project.');
@@ -865,7 +787,7 @@ function handleCardEditClick(btn) {
             const updatedDesc = document.getElementById('edit-project-desc').value.trim();
             const updatedLink = document.getElementById('edit-project-link').value.trim();
 
-            const { error } = await supabaseClient
+            const { error } = await LocalWorkspace
                 .from('projects')
                 .update({ title: updatedTitle, description: updatedDesc, external_link: updatedLink })
                 .eq('id', projId)
@@ -908,15 +830,16 @@ function initEventListeners() {
                 time: document.getElementById('task-time').value.trim()
             };
             if (newTask.title && newTask.user_id) {
-                tasks.push(newTask);
-                await saveTaskToCloud(newTask);
-                renderTasks();
-                form.reset();
+                if (await saveTaskToCloud(newTask)) {
+                    tasks.push(newTask);
+                    renderTasks();
+                    form.reset();
+                }
             }
         });
     }
 
-    document.querySelectorAll('.filter-btn').forEach(btn => {
+    if (form) document.querySelectorAll('.filter-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
             document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
             e.target.classList.add('active');
@@ -945,11 +868,3 @@ function initEventListeners() {
         });
     }
 }
-// Add this wherever your Space News/YouTube fetch happens
-fetch("https://mxkawqbvtckdfffddeey.supabase.co/rest/v1/", {
-  headers: {
-    "apikey": "YOUR_SUPABASE_ANON_KEY",
-    "Authorization": "Bearer YOUR_SUPABASE_ANON_KEY"
-  }
-}).then(() => console.log("Gallery database kept alive!"))
-  .catch(err => console.error(err));
