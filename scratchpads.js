@@ -277,8 +277,63 @@
             const row=(node?.nodeType===1?node:node?.parentElement)?.closest('li[data-pad-check]');
             return row&&pad.contains(row)?row:null;
         }
+        // A collapsed selection targets just the sentence at the caret, not its neighbors.
+        function checklistSentence(range) {
+            if(!range.collapsed)return false;
+            const owner=range.startContainer.nodeType===1?range.startContainer:range.startContainer.parentElement;
+            if(owner.closest('li'))return false;
+            const block=owner.closest('p,div,h1,h2,h3,h4,blockquote');
+            if(!block||!pad.contains(block)||block.querySelector('p,div,h1,h2,h3,h4,blockquote,ul,ol,pre,br,img'))return false;
+            const text=block.textContent;
+            if(!text.trim())return false;
+            const prefix=document.createRange();prefix.selectNodeContents(block);prefix.setEnd(range.startContainer,range.startOffset);
+            const caret=prefix.toString().length;
+            const spans=[];
+            let lineOffset=0;
+            for(const line of text.split('\n')){
+                if(typeof Intl.Segmenter==='function'){
+                    for(const part of new Intl.Segmenter('en',{granularity:'sentence'}).segment(line)){
+                        if(part.segment.trim())spans.push([lineOffset+part.index,lineOffset+part.index+part.segment.length]);
+                    }
+                } else {
+                    for(const part of line.matchAll(/[^.!?]+(?:[.!?]+[”"’')\]]*|$)/g)){
+                        if(part[0].trim())spans.push([lineOffset+part.index,lineOffset+part.index+part[0].length]);
+                    }
+                }
+                lineOffset+=line.length+1;
+            }
+            if(spans.length<2)return false;
+            const source=spans.find(([a,b])=>caret>=a&&caret<b)||[...spans].reverse().find(([a])=>a<=caret)||spans[0];
+            let [start,end]=source;
+            while(start<end&&/\s/.test(text[start]))start++;
+            while(end>start&&/\s/.test(text[end-1]))end--;
+            const at=offset=>{
+                const nodes=document.createTreeWalker(block,NodeFilter.SHOW_TEXT);
+                let n;
+                while((n=nodes.nextNode())){if(offset<=n.length)return [n,offset];offset-=n.length;}
+                return [block,block.childNodes.length];
+            };
+            const contents=(a,b)=>{
+                const r=document.createRange();r.setStart(...at(a));r.setEnd(...at(b));return r.cloneContents();
+            };
+            const before=contents(0,start), sentence=contents(start,end), after=contents(end,text.length);
+            const list=document.createElement('ul'), item=document.createElement('li');
+            item.dataset.padCheck='open';item.append(sentence);list.append(item);
+            const portion=fragment=>{const outer=block===pad?document.createElement('div'):block.cloneNode(false);outer.append(fragment);return outer;};
+            const parts=[];
+            if(before.textContent.trim())parts.push(portion(before));
+            parts.push(list);
+            if(after.textContent.trim())parts.push(portion(after));
+            if(block===pad)pad.replaceChildren(...parts);else block.replaceWith(...parts);
+            const selection=getSelection(), target=document.createRange();
+            target.selectNodeContents(item);target.collapse(false);
+            selection.removeAllRanges();selection.addRange(target);
+            remember();updateFormatting();pad.dispatchEvent(new Event('input',{bubbles:true}));
+            return true;
+        }
         const check=btn('Checklist',()=>{
             const r=place(), selection=getSelection();captureBefore();
+            if(checklistSentence(r))return;
             const selectedRows=[...pad.querySelectorAll('li')].filter(li=>r.intersectsNode(li));
             if(selectedRows.length&&selectedRows.every(li=>li.hasAttribute('data-pad-check'))) {
                 selectedRows.forEach(li=>li.removeAttribute('data-pad-check'));
