@@ -102,13 +102,15 @@
         let timer, busy = false, lastRange, changed = 0;
         const container = pad.parentElement;
         const toolbar = document.createElement('div'); toolbar.className = 'scratchpad-toolbar pad-toolbar';
+        const formatting = document.createElement('div'); formatting.className = 'scratchpad-toolbar pad-toolbar pad-format';
+        formatting.setAttribute('role','group'); formatting.setAttribute('aria-label','Text formatting');
         const status = document.createElement('span'); status.className = 'pad-status';
         status.setAttribute('role','status');
         const tell = msg => { status.textContent = msg; };
-        function btn(label,fn) {
+        function btn(label,fn,row=toolbar) {
             const b = document.createElement('button'); b.type='button'; b.className='scratchpad-tool-btn';
             b.textContent=label; b.addEventListener('pointerdown', remember); b.addEventListener('click',fn);
-            toolbar.append(b); return b;
+            row.append(b); return b;
         }
         function remember() {
             if (pad.contentEditable !== 'true') return;
@@ -172,29 +174,96 @@
             } catch { tell('Could not add that image.'); }
         }
         input.addEventListener('change',()=>{addImage(input.files[0]);input.value='';});
+        const formatButtons = [];
+        function command(name,value) {
+            if (pad.contentEditable!=='true') return;
+            place();
+            document.execCommand(name,false,value??null);
+            remember(); updateFormatting();
+        }
+        function format(label,icon,cmd){
+            const b=btn(icon,()=>command(cmd),formatting);
+            b.setAttribute('aria-label',label);b.title=label;
+            formatButtons.push([b,cmd]);return b;
+        }
+        format('Bold','B','bold').classList.add('pad-bold');
+        format('Italic','I','italic').classList.add('pad-italic');
+        format('Underline','U','underline').classList.add('pad-underline');
+        format('Bulleted list','• List','insertUnorderedList');
+        format('Numbered list','1. List','insertOrderedList');
+        function activeRow(node=getSelection()?.anchorNode) {
+            const row=(node?.nodeType===1?node:node?.parentElement)?.closest('li[data-pad-check]');
+            return row&&pad.contains(row)?row:null;
+        }
         const check=btn('Checklist',()=>{
-            const ul=document.createElement('ul'), li=document.createElement('li');
-            li.dataset.padCheck='open';li.textContent=lastRange?.toString()||'New task';ul.append(li);insert(ul);
-            const selection=getSelection(), r=document.createRange();r.selectNodeContents(li);selection.removeAllRanges();selection.addRange(r);remember();
-        });
-        check.title='Click the square or press Ctrl+Enter on a task to toggle it';
+            const r=place(), selection=getSelection();
+            const selectedRows=[...pad.querySelectorAll('li')].filter(li=>r.intersectsNode(li));
+            if(selectedRows.length&&selectedRows.every(li=>li.hasAttribute('data-pad-check'))) {
+                selectedRows.forEach(li=>li.removeAttribute('data-pad-check'));
+            } else {
+                if(!selectedRows.length) document.execCommand('insertUnorderedList',false,null);
+                const current=selection.rangeCount?selection.getRangeAt(0):null;
+                const rows=selectedRows.length?selectedRows:[...pad.querySelectorAll('li')].filter(li=>current?.intersectsNode(li));
+                for(const li of rows) if(!li.hasAttribute('data-pad-check'))li.dataset.padCheck='open';
+            }
+            remember(); updateFormatting(); pad.dispatchEvent(new Event('input',{bubbles:true}));
+        },formatting);
+        check.title='Start a checklist or turn selected checklist items into bullets';
+        function updateFormatting() {
+            const s=getSelection();
+            if(!s?.rangeCount||!pad.contains(s.getRangeAt(0).commonAncestorContainer))return;
+            const row=activeRow();
+            for(const [button,cmd] of formatButtons)button.setAttribute('aria-pressed',String((cmd==='insertUnorderedList'||cmd==='insertOrderedList')&&row?false:document.queryCommandState(cmd)));
+            check.setAttribute('aria-pressed',String(!!row));
+        }
+        document.addEventListener('selectionchange',()=>{remember();updateFormatting();});
+        function processedEnter(e) {
+            if(e.defaultPrevented||e.isComposing) return;
+            const s=getSelection();
+            if(!s?.rangeCount)return;
+            const r=s.getRangeAt(0), row=activeRow(r.startContainer);
+            if(!row||(!r.collapsed&&activeRow(r.endContainer)!==row))return;
+            // Shift+Enter remains a line break within the same task.
+            e.preventDefault();
+            if(!r.collapsed)r.deleteContents();
+            const empty=!row.textContent.replace(/[\u200b\u00a0]/g,'').trim()&&!row.querySelector('img');
+            const next=document.createElement(empty?'div':'li');
+            if(empty) {
+                const list=row.parentElement;
+                const tail=list.cloneNode(false);
+                while(row.nextSibling)tail.append(row.nextSibling);
+                next.append(document.createElement('br'));list.after(next);
+                if(tail.childElementCount)next.after(tail);
+                row.remove();if(!list.childElementCount)list.remove();
+            } else {
+                const remainder=r.cloneRange();
+                remainder.setEnd(row,row.childNodes.length);
+                next.append(remainder.extractContents());next.dataset.padCheck='open';
+                if(!next.hasChildNodes())next.append(document.createElement('br'));
+                if(!row.hasChildNodes())row.append(document.createElement('br'));
+                row.after(next);
+            }
+            const caret=document.createRange();caret.setStart(next,0);caret.collapse(true);
+            s.removeAllRanges();s.addRange(caret);remember();updateFormatting();pad.dispatchEvent(new Event('input',{bubbles:true}));
+        }
         const exportBtn=btn('Export text',safeExport);
         const save=btn('Sync now',()=>{ if(state==='conflict') tell(colliding+' Export text to keep a copy.'); else if(state==='offline') initialize(); else flush(); });
         save.hidden=model.local;
-        container.prepend(toolbar); container.append(input,status);
-        for(const b of [addLink,addImg,check,exportBtn]) b.disabled=true;
+        container.prepend(formatting,toolbar); container.append(input,status);
+        for(const b of [addLink,addImg,check,exportBtn,...formatButtons.map(x=>x[0])]) b.disabled=true;
         pad.setAttribute('role','textbox');pad.setAttribute('aria-multiline','true');pad.setAttribute('aria-label',pad.id==='project-scratchpad'?'Project scratchpad':pad.id==='finance-ideas'?'Financial goals scratchpad':pad.id==='scratchpad'?'Scratchpad':pad.id.replace('idea-','')+' ideas');
         ['keyup','pointerup','focusout'].forEach(event=>pad.addEventListener(event,remember));
         pad.addEventListener('keydown',e=>{
             if((e.ctrlKey||e.metaKey)&&e.key==='Enter') {
                 const s=getSelection()?.anchorNode; const row=(s?.nodeType===1?s:s?.parentElement)?.closest('[data-pad-check]');
                 if(row&&pad.contains(row)){e.preventDefault();toggle(row);}
-            }
+            } else if(e.key==='Enter'&&!e.shiftKey&&!e.altKey) processedEnter(e);
         });
+        pad.addEventListener('beforeinput',e=>{if(e.inputType==='insertParagraph'&&e.cancelable)processedEnter(e);});
         function toggle(item){item.dataset.padCheck=item.dataset.padCheck==='done'?'open':'done';pad.dispatchEvent(new Event('input',{bubbles:true}));}
         pad.addEventListener('click',e=>{
             const row=e.target.closest('li[data-pad-check]');
-            if(row&&e.clientX < row.getBoundingClientRect().left+17){e.preventDefault();toggle(row);}
+            if(row&&e.clientX>=row.getBoundingClientRect().left&&e.clientX<row.getBoundingClientRect().left+31){e.preventDefault();toggle(row);}
             const a=e.target.closest('a[href]');
             if(a && (e.ctrlKey||e.metaKey||matchMedia('(pointer:coarse)').matches)){e.preventDefault();window.open(a.href,'_blank','noopener,noreferrer');}
         });
@@ -257,7 +326,7 @@
             } catch {state='offline';tell('Cloud unavailable · You can edit and save on this device.');}
             finally { enable(); }
         }
-        function enable(){pad.contentEditable='true';for(const b of [addLink,addImg,check,exportBtn]) b.disabled=false;}
+        function enable(){pad.contentEditable='true';for(const b of [addLink,addImg,check,exportBtn,...formatButtons.map(x=>x[0])]) b.disabled=false;}
         if(draft)pad.innerHTML=cleanHTML(draft.html);
         else if(legacy)pad.innerHTML=cleanHTML(legacy);
         if(model.local){enable();tell('Saved on this device');}

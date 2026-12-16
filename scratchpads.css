@@ -10,3 +10,11 @@
 .scratchpad-box li[data-pad-check]::before{content:'□';position:absolute;left:0;color:#8ec8ff;cursor:pointer}
 .scratchpad-box li[data-pad-check=done]{text-decoration:line-through}
 .scratchpad-box li[data-pad-check=done]::before{content:'■';color:#87d9ac}
+.pad-format{border-bottom:1px solid #435365;padding-bottom:.35rem}
+.pad-format .scratchpad-tool-btn{min-width:44px}
+.pad-format [aria-pressed="true"]{background:#17456a;color:#e7f6ff;border-color:#8ec8ff}
+.pad-bold{font-weight:800!important}
+.pad-italic{font-style:italic}
+.pad-underline{text-decoration:underline;text-underline-offset:.15em}
+.scratchpad-box li[data-pad-check]{padding-left:32px;min-height:2.25em}
+.scratchpad-box li[data-pad-check]::before{font-size:1.2em;line-height:1.5;width:31px;text-align:center;text-decoration:none}
