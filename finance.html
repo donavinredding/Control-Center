@@ -59,6 +59,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="scratchpads.css">
 </head>
 <body>
 
@@ -123,30 +124,14 @@
         <section class="card full-width-card">
             <h2>💡 Financial Goals & Ideas Scratchpad</h2>
             <div class="scratchpad-container">
-                <div class="scratchpad-toolbar">
-                    <button type="button" class="scratchpad-tool-btn" onclick="addLink('finance-ideas')">🔗 Add Link</button>
-                    <button type="button" class="scratchpad-tool-btn" onclick="triggerImageUpload('finance-ideas')">📷 Add Image</button>
-                </div>
-                <div id="finance-ideas" class="scratchpad-box" contenteditable="true" placeholder="Jot down savings targets, subscription cut lists, new income streams, or budget structure ideas..."></div>
-                <input type="file" id="file-finance-ideas" class="file-input" accept="image/*" onchange="handleFileSelect(event, 'finance-ideas')">
+                <div id="finance-ideas" class="scratchpad-box" contenteditable="false" placeholder="Jot down savings targets, subscription cut lists, new income streams, or budget structure ideas..."></div>
             </div>
         </section>
 
     </main>
 
-    <!-- JavaScript for Local Storage Persistence -->
-    <script>
-        document.addEventListener("DOMContentLoaded", () => {
-            const pad = document.getElementById('finance-ideas');
-            if (pad) {
-                pad.innerHTML = localStorage.getItem('finance-ideas') || '';
-                pad.addEventListener('input', () => {
-                    localStorage.setItem('finance-ideas', pad.innerHTML);
-                });
-            }
-        });
-    </script>
-    <script src="script.js"></script>
+    <script src="scratchpads.js"></script>
+    <script src="script.js?v=scratchpads-1"></script>
 
      <!-- Custom Logout Confirmation Modal -->
     <div id="logout-modal" class="logout-modal-overlay" style="display: none;">

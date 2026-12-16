@@ -51,6 +51,7 @@
             text-decoration: underline;
         }
     </style>
+    <link rel="stylesheet" href="../scratchpads.css">
 </head>
 <body>
 
@@ -145,12 +146,7 @@
                 <h2>📝 Brain Dump Scratchpad</h2>
                 <p class="scratchpad-hint">Got a random idea or code snippet? Park it here so you don't lose focus.</p>
                 <div class="scratchpad-container">
-                    <div class="scratchpad-toolbar">
-                        <button type="button" class="scratchpad-tool-btn" onclick="addLink('scratchpad')">🔗 Add Link</button>
-                        <button type="button" class="scratchpad-tool-btn" onclick="triggerImageUpload('scratchpad')">📷 Add Image</button>
-                    </div>
-                    <div id="scratchpad" class="scratchpad-box" contenteditable="true" placeholder="Jot down notes or paste images here..."></div>
-                    <input type="file" id="file-scratchpad" class="file-input" accept="image/*" onchange="handleFileSelect(event, 'scratchpad')">
+                    <div id="scratchpad" class="scratchpad-box" contenteditable="false" placeholder="Jot down notes or paste images here..."></div>
                 </div>
             </section>
         </div>
@@ -160,7 +156,8 @@
     <script>
         const KANBAN_STORAGE_KEY = 'elytra_kanban_tasks';
     </script>
-    <script src="../script.js"></script>
+    <script src="../scratchpads.js"></script>
+    <script src="../script.js?v=scratchpads-1"></script>
 
     <!-- Footer -->
     <footer>

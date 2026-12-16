@@ -1,0 +1,12 @@
+.pad-toolbar{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.5rem}
+.pad-toolbar button{min-height:44px;margin:0;max-width:100%}
+.pad-toolbar button[hidden]{display:none}
+.pad-toolbar button:disabled{opacity:.6}
+.pad-status{font-size:.875rem;display:block;margin-top:.5rem;color:#bec9d7}
+.scratchpad-box[role="textbox"]{white-space:pre-wrap;overflow-wrap:anywhere}
+.scratchpad-box:focus-visible,.pad-toolbar button:focus-visible{outline:2px solid #61afef;outline-offset:2px}
+.scratchpad-box img{max-width:100%;height:auto}
+.scratchpad-box li[data-pad-check]{list-style:none;min-height:1.8em;padding-left:19px;position:relative}
+.scratchpad-box li[data-pad-check]::before{content:'□';position:absolute;left:0;color:#8ec8ff;cursor:pointer}
+.scratchpad-box li[data-pad-check=done]{text-decoration:line-through}
+.scratchpad-box li[data-pad-check=done]::before{content:'■';color:#87d9ac}

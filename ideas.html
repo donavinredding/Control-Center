@@ -77,6 +77,7 @@
             display: none;
         }
     </style>
+    <link rel="stylesheet" href="scratchpads.css">
 </head>
 <body>
 
@@ -126,12 +127,7 @@
             <details>
                 <summary><h2>🎮 Video Game Concepts</h2></summary>
                 <div class="scratchpad-container" style="margin-top: 15px;">
-                    <div class="scratchpad-toolbar">
-                        <button type="button" class="scratchpad-tool-btn" onclick="openLinkModal('idea-games')">🔗 Add Link</button>
-                        <button type="button" class="scratchpad-tool-btn" onclick="triggerImageUpload('idea-games')">📷 Add Image</button>
-                    </div>
-                    <div id="idea-games" class="scratchpad-box idea-box" contenteditable="true" placeholder="Jot down game mechanics, themes, or story ideas..."></div>
-                    <input type="file" id="file-idea-games" class="file-input" accept="image/*" onchange="handleFileSelect(event, 'idea-games')">
+                    <div id="idea-games" class="scratchpad-box idea-box" contenteditable="false" placeholder="Jot down game mechanics, themes, or story ideas..."></div>
                 </div>
             </details>
         </section>
@@ -141,12 +137,7 @@
             <details>
                 <summary><h2>⛏️ Minecraft Addons</h2></summary>
                 <div class="scratchpad-container" style="margin-top: 15px;">
-                    <div class="scratchpad-toolbar">
-                        <button type="button" class="scratchpad-tool-btn" onclick="openLinkModal('idea-minecraft')">🔗 Add Link</button>
-                        <button type="button" class="scratchpad-tool-btn" onclick="triggerImageUpload('idea-minecraft')">📷 Add Image</button>
-                    </div>
-                    <div id="idea-minecraft" class="scratchpad-box idea-box" contenteditable="true" placeholder="Item concepts, textures, features to code..."></div>
-                    <input type="file" id="file-idea-minecraft" class="file-input" accept="image/*" onchange="handleFileSelect(event, 'idea-minecraft')">
+                    <div id="idea-minecraft" class="scratchpad-box idea-box" contenteditable="false" placeholder="Item concepts, textures, features to code..."></div>
                 </div>
             </details>
         </section>
@@ -156,12 +147,7 @@
             <details>
                 <summary><h2>🎥 Video & Content</h2></summary>
                 <div class="scratchpad-container" style="margin-top: 15px;">
-                    <div class="scratchpad-toolbar">
-                        <button type="button" class="scratchpad-tool-btn" onclick="openLinkModal('idea-video')">🔗 Add Link</button>
-                        <button type="button" class="scratchpad-tool-btn" onclick="triggerImageUpload('idea-video')">📷 Add Image</button>
-                    </div>
-                    <div id="idea-video" class="scratchpad-box idea-box" contenteditable="true" placeholder="Video topics, thumbnails, creator hub features..."></div>
-                    <input type="file" id="file-idea-video" class="file-input" accept="image/*" onchange="handleFileSelect(event, 'idea-video')">
+                    <div id="idea-video" class="scratchpad-box idea-box" contenteditable="false" placeholder="Video topics, thumbnails, creator hub features..."></div>
                 </div>
             </details>
         </section>
@@ -171,12 +157,7 @@
             <details>
                 <summary><h2>📱 Mobile Apps & Web</h2></summary>
                 <div class="scratchpad-container" style="margin-top: 15px;">
-                    <div class="scratchpad-toolbar">
-                        <button type="button" class="scratchpad-tool-btn" onclick="openLinkModal('idea-web')">🔗 Add Link</button>
-                        <button type="button" class="scratchpad-tool-btn" onclick="triggerImageUpload('idea-web')">📷 Add Image</button>
-                    </div>
-                    <div id="idea-web" class="scratchpad-box idea-box" contenteditable="true" placeholder="App features, JavaScript tools to build, UI tweaks..."></div>
-                    <input type="file" id="file-idea-web" class="file-input" accept="image/*" onchange="handleFileSelect(event, 'idea-web')">
+                    <div id="idea-web" class="scratchpad-box idea-box" contenteditable="false" placeholder="App features, JavaScript tools to build, UI tweaks..."></div>
                 </div>
             </details>
         </section>
@@ -186,118 +167,15 @@
             <details>
                 <summary><h2>💡 Financial & Business</h2></summary>
                 <div class="scratchpad-container" style="margin-top: 15px;">
-                    <div class="scratchpad-toolbar">
-                        <button type="button" class="scratchpad-tool-btn" onclick="openLinkModal('idea-business')">🔗 Add Link</button>
-                        <button type="button" class="scratchpad-tool-btn" onclick="triggerImageUpload('idea-business')">📷 Add Image</button>
-                    </div>
-                    <div id="idea-business" class="scratchpad-box idea-box" contenteditable="true" placeholder="Fiverr gig expansions, side hustles, monetization..."></div>
-                    <input type="file" id="file-idea-business" class="file-input" accept="image/*" onchange="handleFileSelect(event, 'idea-business')">
+                    <div id="idea-business" class="scratchpad-box idea-box" contenteditable="false" placeholder="Fiverr gig expansions, side hustles, monetization..."></div>
                 </div>
             </details>
         </section>
 
     </main>
 
-    <!-- Scripts for local storage persistence and link modal handlers -->
-    <script>
-        document.addEventListener("DOMContentLoaded", () => {
-            const ideaKeys = ['idea-games', 'idea-minecraft', 'idea-video', 'idea-web', 'idea-business'];
-            ideaKeys.forEach(id => {
-                const pad = document.getElementById(id);
-                if (pad) {
-                    pad.innerHTML = localStorage.getItem(id) || '';
-                    pad.addEventListener('input', () => {
-                        localStorage.setItem(id, pad.innerHTML);
-                    });
-                }
-            });
-        });
-
-        // Link Modal Management Logic
-        let activeScratchpadId = null;
-        let savedSelectionRange = null;
-
-        function openLinkModal(scratchpadId) {
-            activeScratchpadId = scratchpadId;
-            document.getElementById('link-target-id').value = scratchpadId;
-            document.getElementById('link-display-text').value = '';
-            document.getElementById('link-url-input').value = '';
-
-            // Capture cursor position or highlighted text inside contenteditable div
-            const el = document.getElementById(scratchpadId);
-            if (el) {
-                el.focus();
-                const selection = window.getSelection();
-                if (selection.rangeCount > 0) {
-                    savedSelectionRange = selection.getRangeAt(0);
-                    const selectedText = savedSelectionRange.toString().trim();
-                    if (selectedText) {
-                        document.getElementById('link-display-text').value = selectedText;
-                    }
-                }
-            }
-
-            const modal = document.getElementById('link-modal');
-            if (modal) modal.style.display = 'flex';
-        }
-
-        function closeLinkModal() {
-            const modal = document.getElementById('link-modal');
-            if (modal) modal.style.display = 'none';
-            activeScratchpadId = null;
-            savedSelectionRange = null;
-        }
-
-        function handleInsertLink(event) {
-            event.preventDefault();
-            const text = document.getElementById('link-display-text').value.trim();
-            const url = document.getElementById('link-url-input').value.trim();
-
-            if (!activeScratchpadId || !text || !url) return;
-
-            const el = document.getElementById(activeScratchpadId);
-            if (!el) {
-                closeLinkModal();
-                return;
-            }
-
-            el.focus();
-
-            // Restore selection range if available
-            const selection = window.getSelection();
-            if (savedSelectionRange) {
-                selection.removeAllRanges();
-                selection.addRange(savedSelectionRange);
-            }
-
-            // Create theme-matching clickable link element
-            const a = document.createElement('a');
-            a.href = url;
-            a.textContent = text;
-            a.target = '_blank';
-            a.rel = 'noopener noreferrer';
-            a.style.color = '#61afef';
-            a.style.textDecoration = 'underline';
-
-            // Insert link at cursor / selection point
-            if (savedSelectionRange && !savedSelectionRange.collapsed) {
-                savedSelectionRange.deleteContents();
-                savedSelectionRange.insertNode(a);
-            } else {
-                const range = selection.rangeCount > 0 ? selection.getRangeAt(0) : document.createRange();
-                range.insertNode(a);
-                range.collapse(false);
-                selection.removeAllRanges();
-                selection.addRange(range);
-            }
-
-            // Trigger input event to update local storage persistence
-            el.dispatchEvent(new Event('input', { bubbles: true }));
-
-            closeLinkModal();
-        }
-    </script>
-    <script src="script.js"></script>
+    <script src="scratchpads.js"></script>
+    <script src="script.js?v=scratchpads-1"></script>
 
      
 

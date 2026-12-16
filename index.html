@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="styles.css">
     <link rel="icon" type="image/svg+xml" href="./images/dcc_icon.svg">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="scratchpads.css">
 </head>
 <body>
     <header>
@@ -97,12 +98,7 @@
         <section class="card scratchpad-section">
             <h2>📝 Scratchpad</h2>
             <div class="scratchpad-container">
-                <div class="scratchpad-toolbar">
-                    <button type="button" class="scratchpad-tool-btn" onclick="openLinkModal('scratchpad')">🔗 Add Link</button>
-                    <button type="button" class="scratchpad-tool-btn" onclick="triggerImageUpload('scratchpad')">📷 Add Image</button>
-                </div>
-                <div id="scratchpad" class="scratchpad-box" contenteditable="true" placeholder="Jot down notes or paste images here..."></div>
-                <input type="file" id="file-scratchpad" class="file-input" accept="image/*" onchange="handleFileSelect(event, 'scratchpad')">
+                <div id="scratchpad" class="scratchpad-box" contenteditable="false" placeholder="Jot down notes or paste images here..."></div>
             </div>
         </section>
 
@@ -170,7 +166,8 @@
         <p>&copy; 2026 My Control Center</p>
     </footer>
 
-    <script src="script.js"></script>
+    <script src="scratchpads.js"></script>
+    <script src="script.js?v=scratchpads-1"></script>
 
     <!-- Custom Logout Confirmation Modal -->
     <div id="logout-modal" class="logout-modal-overlay" style="display: none;">
