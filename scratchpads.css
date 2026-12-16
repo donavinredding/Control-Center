@@ -18,3 +18,8 @@
 .pad-underline{text-decoration:underline;text-underline-offset:.15em}
 .scratchpad-box li[data-pad-check]{padding-left:32px;min-height:2.25em}
 .scratchpad-box li[data-pad-check]::before{font-size:1.2em;line-height:1.5;width:31px;text-align:center;text-decoration:none}
+.pad-history{margin-bottom:.32rem}
+.pad-history .scratchpad-tool-btn{min-width:4.2rem}
+.pad-strike{text-decoration:line-through}
+.pad-toolbar button:disabled{cursor:default}
+.scratchpad-box span[style*="255, 222, 130"]{color:#21180a}
